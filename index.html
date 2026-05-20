@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DODGE LOVE</title>
+
+<style>
+body{
+margin:0;
+overflow:hidden;
+background:#0a0a0a;
+font-family:Arial;
+}
+
+#ui{
+position:fixed;
+top:10px;
+left:10px;
+color:#00ffff;
+font-weight:bold;
+z-index:5;
+}
+
+canvas{display:block;}
+
+/* FINAL SCREEN */
+#final{
+position:fixed;
+inset:0;
+display:none;
+justify-content:center;
+align-items:center;
+background:radial-gradient(circle at center,#1a001a,#000);
+overflow:hidden;
+z-index:10;
+flex-direction:column;
+}
+
+/* TEXT */
+#finalText{
+color:#ff4dff;
+font-size:22px;
+text-align:center;
+text-shadow:0 0 20px #ff00ff;
+animation:float 2s ease-in-out infinite;
+z-index:2;
+}
+
+@keyframes float{
+0%{transform:translateY(0);}
+50%{transform:translateY(-10px);}
+100%{transform:translateY(0);}
+}
+
+/* HEART CANVAS */
+#heartCanvas{
+position:absolute;
+width:100%;
+height:100%;
+z-index:1;
+}
+</style>
+</head>
+
+<body>
+
+<div id="ui">Skor: 0</div>
+
+<canvas id="game"></canvas>
+
+<div id="final">
+<canvas id="heartCanvas"></canvas>
+
+<div id="finalText">
+üzülme dayanamam ben sana 💖<br>
+yerim her yerini kurban olduğum
+</div>
+</div>
+
+<script>
+
+/* GAME CANVAS */
+const canvas=document.getElementById("game");
+const ctx=canvas.getContext("2d");
+
+canvas.width=innerWidth;
+canvas.height=innerHeight;
+
+/* INPUT */
+const keys={};
+addEventListener("keydown",e=>keys[e.key.toLowerCase()]=true);
+addEventListener("keyup",e=>keys[e.key.toLowerCase()]=false);
+
+/* PLAYER */
+const player={
+x:canvas.width/2,
+y:canvas.height-80,
+w:40,
+h:40,
+speed:4
+};
+
+/* GAME */
+let enemies=[];
+let score=0;
+let running=true;
+
+/* SPAWN */
+function spawn(){
+enemies.push({
+x:Math.random()*canvas.width,
+y:-20,
+s:25,
+v:1.5
+});
+}
+
+/* LOOP */
+function loop(){
+
+if(!running) return;
+
+ctx.clearRect(0,0,canvas.width,canvas.height);
+
+/* MOVE */
+if(keys["a"]) player.x-=player.speed;
+if(keys["d"]) player.x+=player.speed;
+
+player.x=Math.max(0,Math.min(canvas.width-player.w,player.x));
+
+ctx.fillStyle="#00ffff";
+ctx.fillRect(player.x,player.y,player.w,player.h);
+
+/* SPAWN */
+if(Math.random()<0.02) spawn();
+
+/* ENEMIES */
+for(let i=0;i<enemies.length;i++){
+let e=enemies[i];
+e.y+=e.v;
+
+ctx.fillStyle="#ff00ff";
+ctx.fillRect(e.x,e.y,e.s,e.s);
+
+/* COLLISION */
+if(
+e.x < player.x + player.w &&
+e.x + e.s > player.x &&
+e.y < player.y + player.h &&
+e.y + e.s > player.y
+){
+gameOver();
+return;
+}
+
+if(e.y>canvas.height){
+enemies.splice(i,1);
+score++;
+i--;
+}
+}
+
+document.getElementById("ui").innerText="Skor: "+score;
+
+requestAnimationFrame(loop);
+}
+
+/* GAME OVER → FINAL */
+function gameOver(){
+
+running=false;
+
+document.getElementById("game").style.display="none";
+document.getElementById("ui").style.display="none";
+document.getElementById("final").style.display="flex";
+
+startHeartAnimation();
+}
+
+/* 💖 HEART ANIMATION */
+function startHeartAnimation(){
+
+const c=document.getElementById("heartCanvas");
+const x=c.getContext("2d");
+
+c.width=innerWidth;
+c.height=innerHeight;
+
+let t=0;
+
+/* heart shape */
+function drawHeart(cx,cy,size){
+
+x.beginPath();
+
+for(let i=0;i<100;i++){
+let a=i/100*Math.PI*2;
+
+let hx=16*Math.pow(Math.sin(a),3);
+let hy=
+13*Math.cos(a)
+-5*Math.cos(2*a)
+-2*Math.cos(3*a)
+-Math.cos(4*a);
+
+x.lineTo(cx+hx*size,cy-hy*size);
+}
+
+x.strokeStyle="#ff4dff";
+x.shadowBlur=25;
+x.shadowColor="#ff00ff";
+x.stroke();
+}
+
+/* LOOP */
+function anim(){
+
+x.clearRect(0,0,c.width,c.height);
+
+/* pulsating heart */
+let pulse=10+Math.sin(t)*1.5;
+drawHeart(c.width/2,c.height/2,pulse);
+
+/* floating hearts */
+if(Math.random()<0.15){
+x.font="20px Arial";
+x.fillStyle="#ff4dff";
+x.fillText("💖",Math.random()*c.width, c.height);
+}
+
+t+=0.05;
+requestAnimationFrame(anim);
+}
+
+anim();
+}
+
+/* START */
+loop();
+
+</script>
+
+</body>
+</html>
